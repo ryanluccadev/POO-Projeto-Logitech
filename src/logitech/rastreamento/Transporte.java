@@ -90,7 +90,7 @@ public class Transporte {
         interessados.remove(i);
     }
 
-    public void notificar(TipoEvento evento) {
+    private void notificar(TipoEvento evento) {
         // copia: interessados podem se cadastrar/remover durante a notificacao
         for (Interessado i : new ArrayList<>(interessados)) {
             i.atualizar(this, evento);

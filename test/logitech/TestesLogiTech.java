@@ -114,6 +114,7 @@ public class TestesLogiTech {
         arredondamento();
         rastreamentoStatus();
         rastreamentoPosicao();
+        regressoesRastreamento();
         perfilTrocaESimulacao();
         notificacoes();
         relatorio();
@@ -346,6 +347,27 @@ public class TestesLogiTech {
     }
 
     // ===== rastreamento =====
+
+    static void regressoesRastreamento() throws NoSuchMethodException {
+        Transporte t = novoTransporte();
+        Encomenda e = t.getEncomenda();
+        Encomenda invalida = new Encomenda(e.getId(), e.getPesoKg(), Double.NaN,
+                e.getOrigem(), e.getDestino(), e.getModal(), e.getPerfilInicial());
+        boolean rejeitada = false;
+        try {
+            new Transporte(invalida, CALC);
+        } catch (IllegalArgumentException ex) {
+            rejeitada = ex.getMessage().contains("formato invalido");
+        }
+        check("transporte rejeita distancia nao finita", rejeitada);
+        CentralControle central = new CentralControle();
+        t.adicionarInteressado(central);
+        t.atualizarPosicao(0.0, 0.0);
+        check("zeros com sinal representam a mesma posicao",
+                !t.atualizarPosicao(-0.0, -0.0) && central.getLogs().size() == 1);
+        check("notificacao reservada ao transporte", Modifier.isPrivate(
+                Transporte.class.getDeclaredMethod("notificar", TipoEvento.class).getModifiers()));
+    }
 
     static Transporte novoTransporte() {
         return new Transporte(enc("1;RODOVIARIO;1000;100;A;B;ECONOMICO"), CALC);
@@ -672,7 +694,7 @@ public class TestesLogiTech {
         check("fontes encontrados", fontes.size() >= 25);
         for (File f : fontes) {
             String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            boolean entrada = f.getPath().contains("/entrada/");
+            boolean entrada = f.getParentFile().getName().equals("entrada");
             boolean main = f.getName().equals("Main.java");
             if (!entrada) {
                 // Posicao.equals usa instanceof sobre a propria classe: nao testa modal nem perfil

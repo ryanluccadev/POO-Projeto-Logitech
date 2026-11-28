@@ -1,69 +1,90 @@
-# LogiTech — Sistema de Simulação Logística (Java)
+# LogiTech
 
-Implementação do Documento de Projeto (Etapa 1), conforme o enunciado v2.
-Compilação, execução e testes: veja **COMO_EXECUTAR.md**. Auditoria de conformidade: **AUDITORIA.md**.
-Relatório de uso de IA: **RELATORIO_USO_IA.md**.
+Sistema de simulação logística desenvolvido em Java para a disciplina de Programação Orientada a Objetos do curso de Tecnologia em Sistemas para Internet do IFSP.
 
-## Formato
-Entrada (`;`, sem cabeçalho): `ID;MODAL;PESO_KG;DISTANCIA_KM;ORIGEM;DESTINO;PERFIL`
-(MODAL: RODOVIARIO | AEREO | AQUAVIARIO — PERFIL: ECONOMICO | RAPIDO | ECOLOGICO; códigos diferenciam maiúsculas).
+**Integrantes:** Pedro Aragoni, Mateus Calixto e Ryan Lucca  
+**Entrega:** Etapa 2 — Implementação, testes e documentação
 
-Saída (vírgula decimal, 2 casas, sem milhar):
+## Sobre o projeto
+
+O LogiTech simula o envio de encomendas pelos modais **rodoviário, aéreo e aquaviário**. Para cada encomenda válida, o sistema calcula o **frete**, o **tempo estimado de entrega** e a **emissão de CO₂** de acordo com o modal e o perfil de precificação escolhido: **econômico, rápido ou ecológico**.
+
+O programa recebe várias encomendas em um único lote. Se uma linha tiver dados inválidos, ele registra o motivo da rejeição, segue para a próxima linha e, ao final, gera um relatório consolidado.
+
+O projeto também possui um núcleo de rastreamento que permite atualizar o status e a posição das entregas, trocar o perfil ativo, simular outro perfil e avisar os interessados cadastrados.
+
+## Como o sistema funciona
+
+| Etapa | O que acontece |
+| --- | --- |
+| **1. Leitura** | O programa recebe uma encomenda por linha pela entrada padrão. |
+| **2. Validação** | Confere os campos, os códigos de modal e perfil, a rota, o peso, a distância e a capacidade do modal. |
+| **3. Cálculo** | Calcula os valores base, aplica a sobretaxa quando cabível e usa as regras do perfil escolhido. |
+| **4. Resultado** | Imprime a situação de cada encomenda e consolida o custo total, o tempo médio, o CO₂ total e as contagens do lote. |
+
+### Decisões de projeto
+
+- **Strategy** — cada perfil define suas próprias regras de frete, tempo e CO₂. O transporte pode trocar o perfil ativo durante a execução.
+- **Observer** — mudanças de status ou posição geram eventos. A central de controle registra as mudanças, o cliente recebe avisos de status e a auditoria ambiental soma o CO₂ quando a encomenda é entregue.
+- **Fábrica simples** — o interpretador de entrada concentra a conversão dos códigos de texto nas classes de modal e perfil.
+
+## Como executar no Windows
+
+Use o **JDK 21** com `java` e `javac` disponíveis no `PATH`. Abra o PowerShell na pasta que contém `src` e compile o projeto:
+
+```powershell
+New-Item -ItemType Directory -Force out | Out-Null
+javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
 ```
-VALIDA;ID;FRETE;TEMPO_H;CO2_KG
-REJEITADA;ID;MOTIVO            (ID ou LINHA<n> quando o ID não é um inteiro legível)
-RELATORIO;CUSTO_TOTAL;TEMPO_MEDIO_H;CO2_TOTAL;VALIDAS;REJEITADAS
+
+Execute com o arquivo de exemplo:
+
+```powershell
+cmd /c "java -cp out logitech.Main < entrada_exemplo.txt"
 ```
 
-## Estrutura de pacotes
-```
-src/logitech
-├── Main.java                      leitura da entrada padrão e impressão do resultado
-├── lote/          ProcessadorLote
-├── entrada/       InterpretadorEntrada (fábrica simples), ResultadoInterpretacao
-├── encomenda/     Encomenda, ValidadorEncomenda
-├── modal/         Modal (interface), ModalRodoviario, ModalAereo, ModalAquaviario
-├── perfil/        PerfilPrecificacao (interface), PerfilEconomico, PerfilRapido, PerfilEcologico
-├── calculo/       CalculadoraFrete, ResultadoCalculo
-├── rastreamento/  Transporte, StatusTransporte, TipoEvento, Posicao, Interessado (interface)
-├── notificacao/   CentralControle, Cliente, AuditoriaAmbiental (implementam Interessado)
-├── relatorio/     Relatorio
-└── saida/         FormatadorSaida
-test/logitech/     TestesLogiTech        test/dados/  exemplos e gabaritos do enunciado
+Cada linha do arquivo segue a ordem:
+
+```text
+ID;MODAL;PESO_KG;DISTANCIA_KM;ORIGEM;DESTINO;PERFIL
 ```
 
-| Pacote | Responsabilidade | Depende de |
-|---|---|---|
-| `logitech` | Ler a entrada padrão e imprimir o resultado | `lote` |
-| `lote` | Coordenar o processamento das linhas e gerar o relatório | `entrada`, `encomenda`, `calculo`, `relatorio`, `saida` |
-| `entrada` | Converter texto e códigos em objetos do domínio | `encomenda`, `modal`, `perfil` |
-| `encomenda` | Dados imutáveis da encomenda e regras de validação | `modal`, `perfil` |
-| `modal` | Parâmetros de cada modal (Strategy) | — |
-| `perfil` | Multiplicadores de cada perfil (Strategy) | — |
-| `calculo` | Fórmulas de frete, tempo e CO₂ | `encomenda`, `modal`, `perfil` |
-| `rastreamento` | Status, posição, perfil ativo e sujeito do Observer | `encomenda`, `calculo`, `perfil` |
-| `notificacao` | Observadores concretos | `rastreamento`, `calculo` |
-| `relatorio` | Acúmulo de valores e contagens do lote | `calculo` |
-| `saida` | Formato textual da saída | `calculo`, `relatorio` |
+O exemplo incluído gera esta saída:
 
-`modal` e `perfil` não dependem de nenhum outro pacote; `calculo` usa só as interfaces.
-`Interessado` fica em `rastreamento` (junto do sujeito), evitando dependência circular com `notificacao`.
+```text
+VALIDA;1;1445,00;23,33;31,00
+REJEITADA;2;peso invalido
+REJEITADA;LINHA4;formato invalido
+VALIDA;3;2425,50;136,40;67,20
+RELATORIO;3870,50;79,87;98,20;2;2
+```
 
-## Padrões
-- **Strategy:** `modal` e `perfil`; contexto em `calculo.CalculadoraFrete`.
-- **Observer:** `rastreamento.Transporte` (sujeito) + `rastreamento.Interessado` + `notificacao`.
-- **Fábrica simples:** `entrada.InterpretadorEntrada` — únicos `switch` do sistema; nenhum outro código testa modal ou perfil.
+Para processar outro lote, troque `entrada_exemplo.txt` pelo nome do arquivo. Os comandos para Linux e macOS estão no [COMO_EXECUTAR.md](COMO_EXECUTAR.md).
 
-## Decisões técnicas
-- **Aritmética decimal exata (`BigDecimal`)** nos cálculos; arredondamento HALF_UP para 2 casas só no final, por encomenda.
-  Com `double`, empates como 18,5175 podiam arredondar para baixo (≈0,6% das linhas num lote de 1 milhão, e viés no total).
-- **Operações rejeitadas** (`alterarStatus`, `atualizarPosicao`, `trocarPerfil`) devolvem `false`, sem alterar o estado nem avisar ninguém.
-  Exceção (`IllegalArgumentException`) só para violação de pré-condição: `Posicao` inválida e `Transporte` de encomenda inválida.
-- **Relatório em uma única passagem** pela lista (O(n)); soma de valores já arredondados (BigDecimal).
+## Como rodar os testes
 
-## Como estender
-- Novo modal: classe em `modal` + um `case` em `InterpretadorEntrada.criarModal()`.
-- Novo perfil: classe em `perfil` + um `case` em `InterpretadorEntrada.criarPerfil()`.
-- Novo interessado: classe implementando `Interessado`, cadastrada com `Transporte.adicionarInteressado()`.
-- Sobretaxa de carga pesada: um único ponto, `CalculadoraFrete.aplicarSobretaxa()`.
-Os testes provam os cenários com classes novas escritas só no teste (modal ferroviário, perfis corporativo e premium, alerta SMS).
+Depois de compilar, execute os comandos abaixo na mesma pasta:
+
+```powershell
+javac -cp out -d out test/logitech/TestesLogiTech.java
+java -cp out logitech.TestesLogiTech
+```
+
+Resultado esperado:
+
+```text
+624 verificacoes OK, 0 falhas
+```
+
+A suíte cobre os exemplos do enunciado, os cálculos de frete, tempo e CO₂, as regras de validação, a troca de perfil e as notificações.
+
+## Estrutura e documentação
+
+| Arquivo ou pasta | Conteúdo |
+| --- | --- |
+| `src/logitech/` | Código-fonte Java. A classe principal é `logitech.Main`. |
+| `test/` | Testes automatizados e arquivos com as saídas esperadas. |
+| [entrada_exemplo.txt](entrada_exemplo.txt) | Lote de exemplo com encomendas válidas e rejeitadas. |
+| [COMO_EXECUTAR.md](COMO_EXECUTAR.md) | Instruções completas de compilação, execução e testes. |
+| [Documento de Projeto revisado](Documento_Projeto_LogiTech_Etapa_2.pdf) | Diagramas UML, classes, fluxos e mudanças da Etapa 2. |
+| [Relatório de Uso de IA](Relatorio_Uso_de_IA.pdf) | Prompts, erros identificados, correções e decisões de projeto. |

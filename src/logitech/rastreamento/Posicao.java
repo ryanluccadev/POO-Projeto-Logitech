@@ -9,8 +9,8 @@ public final class Posicao {
         if (!valida(latitude, longitude)) {
             throw new IllegalArgumentException("posicao invalida");
         }
-        this.latitude = latitude;
-        this.longitude = longitude;
+        this.latitude = latitude == 0.0 ? 0.0 : latitude;
+        this.longitude = longitude == 0.0 ? 0.0 : longitude;
     }
 
     public static boolean valida(double latitude, double longitude) {
