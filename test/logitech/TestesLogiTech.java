@@ -133,7 +133,9 @@ public class TestesLogiTech {
 
     static void exemplosOficiais() throws IOException {
         for (String caso : new String[]{"exemplo_5_2", "exemplo_5_3", "bordas_5_3", "vazio"}) {
-            igual("arquivo " + caso, ler(caso + ".esperado"), exec(ler(caso + ".txt")));
+            igual("arquivo " + caso,
+                    ler(caso + ".esperado").replace("\r\n", "\n"),
+                    exec(ler(caso + ".txt")).replace("\r\n", "\n"));
         }
         // exemplo 5.2 literal (nao depende dos arquivos)
         igual("5.2 literal",
