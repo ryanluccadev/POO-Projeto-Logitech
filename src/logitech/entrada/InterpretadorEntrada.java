@@ -5,6 +5,7 @@ import logitech.modal.Modal;
 import logitech.modal.ModalAereo;
 import logitech.modal.ModalAquaviario;
 import logitech.modal.ModalRodoviario;
+import logitech.modal.ModalFerroviario;
 import logitech.perfil.PerfilEcologico;
 import logitech.perfil.PerfilEconomico;
 import logitech.perfil.PerfilPrecificacao;
@@ -73,6 +74,7 @@ public class InterpretadorEntrada {
             case "RODOVIARIO": return new ModalRodoviario();
             case "AEREO":      return new ModalAereo();
             case "AQUAVIARIO": return new ModalAquaviario();
+            case "FERROVIARIO": return new ModalFerroviario();
             default:           return null;
         }
     }

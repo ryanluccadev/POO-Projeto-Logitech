@@ -72,7 +72,7 @@ public class Transporte {
 
     /** Permitida antes da entrega; nao gera notificacao. */
     public boolean trocarPerfil(PerfilPrecificacao novo) {
-        if (novo == null || status == StatusTransporte.ENTREGUE) return false;
+        if (novo == null || status == StatusTransporte.ENTREGUE || status == StatusTransporte.CANCELADO) return false;
         perfilAtivo = novo;
         return true;
     }
@@ -99,6 +99,8 @@ public class Transporte {
 
     private static boolean transicaoValida(StatusTransporte de, StatusTransporte para) {
         return (de == StatusTransporte.AGUARDANDO && para == StatusTransporte.EM_TRANSITO)
-            || (de == StatusTransporte.EM_TRANSITO && para == StatusTransporte.ENTREGUE);
+            || (de == StatusTransporte.EM_TRANSITO && para == StatusTransporte.ENTREGUE)
+            || (de == StatusTransporte.AGUARDANDO && para == StatusTransporte.CANCELADO)
+            || (de == StatusTransporte.EM_TRANSITO && para == StatusTransporte.CANCELADO);
     }
 }
